@@ -97,7 +97,29 @@ int saturator::test_saturation(int pp, int ms)
   qvar.init(); ++qvar; ++qvar;   // skip past 2 and 3
   stuck_counter=0;
   log_index=0;
-  while((TLrank<rank)&&(stuck_counter<ms)) nextq();
+  while((TLrank<rank)&&(stuck_counter<ms))
+    {
+      nextq();
+      if (TLrank==rank)     // saturation is proved
+        return 1;
+      if ((pp<20) && (TLrank==rank-1)) // only one point needs testing so try enlarging
+        {
+          // cout << "Nullity is 1 and p = " << pp << ", so we'll try to enlarge..." << flush;
+          if (!enlarge())
+            {
+              // cout << "enlargement failed so points WERE saturated" << endl;
+              return 1;
+            }
+          else
+            {
+              ;
+              // cout << "enlargement succeeded,  so points were NOT saturated, we have gained index " << pp << endl;
+              // cout << "log_index is now " << log_index <<endl;
+              // cout << "TLrank is now " << TLrank << endl;
+              // cout << "stuck_counter is now " << stuck_counter << endl;
+            }
+        }
+    } // else keep going
   return rank==TLrank;
 }
 
@@ -236,7 +258,7 @@ vec_l saturator::kernel_vector()
 int saturator::enlarge()
 {
   if(TLrank==rank) return 0; // no enlargement;  should not be called in this case
-  vec_l ker = pkernel(TLimage, p).bas().col(1);
+  vec_l ker = kernel_vector();
   if(verbose>0) cout<<"possible kernel vector = "<<ker<<endl;
 
   // One entry in the kernel vector is +-1, we keep the index of this
@@ -277,7 +299,7 @@ int saturator::enlarge()
     {
       if(verbose>0)
         {
-          cout<<"...but it is not.";
+          cout<<"...but it is not.\n";
         }
       return 0;
     }
@@ -324,7 +346,7 @@ int saturator::do_saturation(int pp, int maxntries)
   if (trivially_saturated(p))
     return 0;  // index=1, log=0
   if(test_saturation(p, maxntries))
-    return 0;
+    return log_index;  // may be > 0 because test_saturation tries enlarging when the nullity is 1
   if(verbose>1)
     cout<<"Points not (yet) proved to be "<<p
 	<<"-saturated, attempting enlargement..."<<endl;
@@ -387,6 +409,7 @@ int saturator::do_saturation(const vector<int>& plist,
         continue; // to the next prime in the list
       if(verbose) cout<<"Checking "<<pi<<"-saturation "<<endl;
       int i = do_saturation(pi,maxntries); // = log_index if >=0, -1 if failed
+      // cout << "do_saturation("<<pi<<") returns log index " << i << endl;
       if(i<0)
 	{
 	  cout<<pi<<"-saturation failed!"<<endl;
@@ -488,7 +511,7 @@ int saturator::saturate(vector<long>& unsat, long& index,
       std::copy_if(tam_primes.begin(), tam_primes.end(), std::back_inserter(satprimes),
                    [ib, sat_bd] (const long& tp) {return ((tp > ib) && ((sat_bd==-1) || (tp <= sat_bd)));});
       if (verbose)
-        cout << "Saturation primes are now" << satprimes << endl;
+        cout << "Saturation primes are now " << satprimes << endl;
     }
 
   // do the saturation.  Will return ok iff we succeeded in saturating
