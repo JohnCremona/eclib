@@ -33,7 +33,7 @@
 
 
 #ifndef MAX_REPEAT
-#define MAX_REPEAT 10
+#define MAX_REPEAT 120
 #endif
 
 // automatic saturation will only saturate at primes less than this,
@@ -148,7 +148,7 @@ public:
   // for p<sat_low_bd: e.g. set to 3 if we already know 2-saturaton.
   int saturate(vector<long>& unsat, long& index,
                long sat_bd=-1, long sat_low_bd=2,
-               int maxntries=10);
+               int maxntries=MAX_REPEAT);
 
   // replace the generating points & reset matrices and ranks
   // (then can use test_saturation_extra())

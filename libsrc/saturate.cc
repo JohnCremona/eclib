@@ -231,12 +231,18 @@ vec_l saturator::kernel_vector()
   return pkernel(TLimage, p).bas().col(1);
 }
 
-// enlarge basis if dim(kernel)>0:
+// attempt to enlarge basis if dim(kernel)>0, by taking the first
+// basis vector in the kernel and testing to see if it is p*E(Q).
 int saturator::enlarge()
 {
   if(TLrank==rank) return 0; // no enlargement;  should not be called in this case
   vec_l ker = pkernel(TLimage, p).bas().col(1);
   if(verbose>0) cout<<"possible kernel vector = "<<ker<<endl;
+
+  // One entry in the kernel vector is +-1, we keep the index of this
+  // coordinate and of we succeed in dividing the linear combination
+  // by p, this point in the basis is replaced by the new divided
+  // point.
   Point Q(E), newQ(E); int flag, keepi=-1;
   for(int i=0; i<rank; i++)
     {
@@ -253,9 +259,9 @@ int saturator::enlarge()
   flag = !Q.is_torsion();
   if (flag)
     {
-      // this used elog method:
+      // This used elog method, which can lead to precision problems:
       //divide_point(*E, Q, p, newQ);
-      // this uses division polynomials (exact):
+      // Instead, this uses division polynomials (exact):
       vector<Point> newQlist = Q.division_points(p);
       if (newQlist.size()>0)
         {
@@ -271,7 +277,7 @@ int saturator::enlarge()
     {
       if(verbose>0)
         {
-          cout<<"...but it isn't! (this may be due to insufficient precision)";
+          cout<<"...but it is not.";
         }
       return 0;
     }
@@ -328,7 +334,7 @@ int saturator::do_saturation(int pp, int maxntries)
       if(enlarge()) {n=0;}
       else
 	{
-	  if(verbose>1) cout<<" enlargement failed!"<<endl;
+	  if(verbose>1) cout<<" - enlargement failed!"<<endl;
 	  n++;
 	  if(n==maxntries) // give up
 	    {

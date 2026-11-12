@@ -101,7 +101,7 @@ int main()
 
   long index;
   vector<long> unsat;
-  int ok = sieve.saturate(unsat, index, pmax, pmin, 10);
+  int ok = sieve.saturate(unsat, index, pmax, pmin); // use default for maxntries
 
   cout<<"Finished saturation" << endl;
   if (ok || pmax>0)
